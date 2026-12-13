@@ -51,7 +51,10 @@
 ├── NOTICE.md                      版权与第三方组件声明（务必先读）
 ├── README.md                      本文件
 ├── .gitignore
-├── assets/                        展示素材占位（含键位示意说明）
+├── 硬件接线图文指南.html             ★ 新手接线必看（4 张 SVG 图，浏览器打开）
+├── 接线指南.md                      接线文字版 + 排错表
+├── GitHub上传指南.md / 上传前检查清单.md
+├── assets/                        展示素材说明（键位示意）
 ├── firmware/
 │   └── ESP32-ES8388-RADIO-v1.66-K10WEB.bin   ★ ESP32 侧固件，内联 K10 WebUI
 ├── firmware_source/               ESP32 完整 PlatformIO 工程（可直接编译）
@@ -79,9 +82,26 @@
 - 泉盛 UV-K10 Pro 对讲机
 - 连接线、1µF 隔直电容等，详见 `docs/硬件物料清单.md`
 
-> K10 Pro 的 K 头接线与经典 K5 一致（2.5mm 小头：AF / TXD / GND；3.5mm 大头：MIC+V 悬空 / MIC 输入 / RXD+PTT）。**GND 只在 2.5mm 底套**。详细引脚与接线图见 `docs/接线指南.md`、`docs/硬件接线图文指南.html`（文中机型以 K5 示意，K10 电气定义一致）。
+> 📐 **详细接线指南（新手必看，就在本仓库根目录）**：**`硬件接线图文指南.html`**（4 张 SVG 接线图 + 逐针图解 + 排错表，双击用浏览器打开，最直观）与 **`接线指南.md`**（文字版 + 排错表）。两份都是 UV-K10 Pro 专版，照着接即可。
 
 **接线红线**：ESP32 所有 GPIO 只耐 3.3V，电台 BAT+（约 7.4V）绝不接 ESP32；三者必须共地；PTT 必须由 GPIO15 经 1kΩ 控制，不能直接接 GND；所有焊接在断电状态下进行。
+
+#### 接线速查（K 头免拆机）
+
+UV-K10 Pro 的 K 头是**两个插头**，最关键一句：**GND 只在 2.5mm 底套，3.5mm 上没有 GND。**
+
+| 插头 | 触点 | 电台侧 | 接到哪里 |
+|---|---|---|---|
+| 2.5mm（小） | 尖端 Tip | AF 音频输出 | 经 1µF 隔直 → ES8388 LIN2/RIN2 |
+| 2.5mm（小） | 中环 Ring | TXD | S3 **GPIO4** |
+| 2.5mm（小） | 底套 Sleeve | **GND** | 公共地 |
+| 3.5mm（大） | 尖端 Tip | +V 偏置 | **悬空，千万别接** |
+| 3.5mm（大） | 中环 Ring | MIC 输入 | 经 1µF 隔直 ← ES8388 LOUT2/ROUT2 |
+| 3.5mm（大） | 底套 Sleeve | RXD / PTT | S3 **GPIO5**（串 1kΩ）；PTT 由 **GPIO15** 经 1kΩ 接同节点 |
+
+ES8388 ↔ S3：I2C `SDA=14 / SCL=13`；I2S `MCK=12 / BCK=11 / WS=9 / DOUT=10 / DIN=46`；功放 `PEN=GPIO3`；模块 `VCC=5V`。
+
+> 建议接线顺序：① 先接 GND + GPIO4 + GPIO5 验串口识别 → ② 接 ES8388（I2C/I2S/电源）→ ③ 最后接 PTT 和音频。完整示意、逐针图解和故障排查见仓库根目录的 `硬件接线图文指南.html`。
 
 ### 2. 给 UV-K10 Pro 刷 CAT 固件
 
@@ -105,7 +125,7 @@ esptool.py --port COM9 --baud 921600 write_flash 0x10000 \
   firmware/ESP32-ES8388-RADIO-v1.66-K10WEB.bin
 ```
 
-Windows 用户也可以用发布包里的图形化工具箱。烧录范围：ESP32 只写 app `0x10000`，不碰 NVS / WiFi 配置。
+Windows 用户也可用 esptool 的图形前端（如 **ESP32 Flash Download Tool**）按同样地址烧录。烧录范围：ESP32 只写 app `0x10000`，不碰 NVS / WiFi 配置。
 
 ### 4. 配网使用
 

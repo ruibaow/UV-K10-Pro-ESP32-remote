@@ -77,12 +77,19 @@ def check_only():
     log("校验模式：只检查现有成品，不编译、不烧录")
     log("=" * 56)
     preflight()
-    if not os.path.isfile(OUT_BIN):
-        die("找不到成品 bin: " + OUT_BIN)
-    size = os.path.getsize(OUT_BIN)
-    log("现有成品:", OUT_BIN)
+    # 兼容两种布局：自编译后的 固件输出/ 子目录；GitHub 发布包里成品直接放在上级目录
+    target = OUT_BIN
+    if not os.path.isfile(target):
+        fallback = os.path.join(PKG, os.path.basename(OUT_BIN))
+        if os.path.isfile(fallback):
+            target = fallback
+            log("固件输出/ 下未见成品，改用发布包布局:", target)
+    if not os.path.isfile(target):
+        die("找不到成品 bin: " + OUT_BIN + "（发布包根目录也未找到）")
+    size = os.path.getsize(target)
+    log("现有成品:", target)
     log("大小: %d B" % size)
-    log("SHA256:", sha256(OUT_BIN))
+    log("SHA256:", sha256(target))
 
 # ---------- 1. 源码 ----------
 def locate_src(args):
