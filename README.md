@@ -7,7 +7,7 @@
 > [!IMPORTANT]
 > **两台设备、两套固件，缺一不可**：
 > 1. **电台侧**：UV-K10 Pro 必须先刷入本项目提供的 **TonTo v1.0.2 CAT 注入固件**（原厂固件没有 CAT，ESP32 无法控制）。
-> 2. **ESP32 侧**：烧入本项目的 `firmware/ESP32-ES8388-RADIO-v1.66-K10WEB.bin`（内含 K10 专用 WebUI 键位）。
+> 2. **ESP32 侧**：烧入本项目的 `firmware/ESP32-ES8388-RADIO-v1.67-K10WEB.bin`（内含 K10 专用 WebUI 键位，v1.67 根治接收顿挫）。
 >
 > 电台侧固件**已编译 + 静态验证通过，但未在 K10 Pro 真机上验证**（作者无实机）。首次测试请接假负载 / 低功率，确认 PTT 能正常释放后再接天线 / 功放。
 
@@ -21,7 +21,7 @@
 - 电台屏幕实时镜像到网页
 - 8 kHz 双向语音：浏览器麦克风 → ESP32 → 电台 MIC；电台音频 → ESP32 → 浏览器
 - HTTPS 访问 + 访问口令（默认 `uvk5admin`，首次配置可改）
-- Web Audio 播放，RX 自动增益 / 噪声门 / 软限幅，WebUI 内可调接收增益
+- Web Audio 播放，RX 固定增益 8× / 噪声门 / 软限幅（v1.67 起 AGC 默认关、抗顿挫），WebUI 内增益滑块 1~20 可调；接收噪声明显可在 RX 一路加音频隔离变压器（见接线指南）
 - 一键配网（AP 热点 `UVK5-XXXXXX`），WiFi 配置保存在 NVS
 - 掉线重连、两级 PTT 模式（点动 / 自锁）、5 秒 PTT 看门狗保护
 
@@ -56,7 +56,8 @@
 ├── GitHub上传指南.md / 上传前检查清单.md
 ├── assets/                        展示素材说明（键位示意）
 ├── firmware/
-│   └── ESP32-ES8388-RADIO-v1.66-K10WEB.bin   ★ ESP32 侧固件，内联 K10 WebUI
+│   ├── ESP32-ES8388-RADIO-v1.67-K10WEB.bin   ★ 当前推荐：内联 K10 WebUI + 根治接收顿挫
+│   └── ESP32-ES8388-RADIO-v1.66-K10WEB.bin   历史版本
 ├── firmware_source/               ESP32 完整 PlatformIO 工程（可直接编译）
 │   ├── platformio.ini
 │   ├── src/  data/web/  scripts/
@@ -122,10 +123,12 @@ esptool.py --port COM9 --baud 921600 write_flash 0x0 firmware.factory.bin
 
 # 已刷过升级：只写 app @0x10000，保留 WiFi/NVS
 esptool.py --port COM9 --baud 921600 write_flash 0x10000 \
-  firmware/ESP32-ES8388-RADIO-v1.66-K10WEB.bin
+  firmware/ESP32-ES8388-RADIO-v1.67-K10WEB.bin
 ```
 
 Windows 用户也可用 esptool 的图形前端（如 **ESP32 Flash Download Tool**）按同样地址烧录。烧录范围：ESP32 只写 app `0x10000`，不碰 NVS / WiFi 配置。
+
+> **v1.67 改动**（相对 v1.66）：给 WSS socket 开启 `TCP_NODELAY`，根治 RX 音频帧"成簇到达"造成的听感顿挫；RX 默认固定增益 15× → 8×、AGC 默认关闭（接线改用隔直后底噪已很低，AGC 反而降信噪比）；WebUI 增益滑块上限 50 → 20，聚焦个位数精调。需要时仍可通过运行时命令 `set_agc on:1` 开回 AGC、用 `set_rxgain` 调大增益，完全可回退。若接收仍有噪声，见接线指南的"音频隔离变压器"一节。
 
 ### 4. 配网使用
 
